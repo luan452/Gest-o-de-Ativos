@@ -115,15 +115,15 @@ tr:hover td{background:var(--sur2);} tr:last-child td{border-bottom:none;}
 .coming-soon p{font-size:13px;color:var(--txt3);text-align:center;max-width:400px;}
 
 /* ── MAP ─────────────────────────────────── */
-.map-wrap{display:flex;gap:16px;align-items:flex-start;}
+.map-wrap{display:flex;gap:16px;align-items:flex-start;justify-content:center;}
 .map-cont{position:relative;flex-shrink:0;}
-.map-cont img{width:700px;height:auto;display:block;border-radius:8px;border:1px solid var(--bdr);}
+.map-cont img{width:700px;height:auto;display:block;border-radius:8px;border:1px solid var(--bdr);filter:brightness(0.85) contrast(1.1) saturate(1.1);}
 
 
 
 
 .mtt strong{color:var(--txt);display:block;margin-bottom:4px;font-size:12px;}
-.map-legend{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:14px;min-width:180px;max-width:200px;flex-shrink:0;max-height:80vh;overflow-y:auto;}
+.map-legend{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:14px;min-width:180px;max-width:200px;flex-shrink:0;position:sticky;top:60px;max-height:calc(100vh - 80px);overflow-y:auto;}
 .map-legend h3{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;color:var(--txt);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase;}
 .leg-item{display:flex;align-items:flex-start;gap:7px;margin-bottom:5px;font-size:10px;color:var(--txt2);line-height:1.3;}
 .leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;margin-top:1px;}
@@ -201,6 +201,18 @@ tr:hover td{background:var(--sur2);} tr:last-child td{border-bottom:none;}
       <div class="mod-empty">Em desenvolvimento — dados serão adicionados em breve.</div>
     </div>
   </div>
+
+  <!-- Módulo 5: Cadastro e Tagueamento dos Ativos -->
+  <div>
+    <div class="mod-header" onclick="toggleMod('mod-cad')">
+      <span class="mod-icon">🏷️</span>
+      <span class="mod-title">Cadastro e Tagueamento</span>
+      <span class="mod-arr" id="arr-mod-cad">▶</span>
+    </div>
+    <div class="mod-body" id="mod-cad">
+      <div class="mod-empty">Em desenvolvimento — conteúdo será adicionado em breve.</div>
+    </div>
+  </div>
 </nav>
 
 <!-- MAIN -->
@@ -275,6 +287,17 @@ const SAN={'01':'Prédio da Fábrica 1','02':'Abastecimento da Fábrica 1','03':
 // helpers
 const fc=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dr=rd=>{for(const r of RO)if(rd[r])return r;return 'N/A';};
+const drHrn=hrn=>{
+  if(hrn<=0) return 'N/A';
+  if(hrn<=1) return 'Aceitável';
+  if(hrn<=5) return 'Muito Baixo';
+  if(hrn<=10) return 'Baixo';
+  if(hrn<=50) return 'Significante';
+  if(hrn<=100) return 'Alto';
+  if(hrn<=500) return 'Muito Alto';
+  if(hrn<=1000) return 'Extremo';
+  return 'Inaceitável';
+};
 const rt=r=>`<span class="rt rt-${r.replace(/\s+/g,'')}">${r}</span>`;
 const st=s=>`<span class="st ${s==='A iniciar'?'st-i':s==='Em andamento'?'st-a':'st-c'}">${s}</span>`;
 const pl=(url,label)=>url&&url.startsWith('http')?`<a class="pl" href="${url}" target="_blank" rel="noopener">📷 ${label}</a>`:'—';
@@ -354,7 +377,7 @@ function buildSubarea(sa){
   const manut=MANUT[sa]||[];
   if(!d)return`<div class="empty">Sem inspeções registradas para esta subárea.</div>`;
 
-  const domR=dr(d.risk),domRCol=RC[domR]||'#8b949e';
+  const domR=drHrn(d.avg_hrn),domRCol=RC[domR]||'#8b949e';
   const domType=Object.entries(d.type||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'N/A';
   const highRisk=(d.risk['Inaceitável']||0)+(d.risk['Extremo']||0)+(d.risk['Muito Alto']||0);
   const pctH=d.count>0?((highRisk/d.count)*100).toFixed(0):0;
@@ -407,7 +430,7 @@ function buildSubarea(sa){
   </table></div></div>`;
 
   if(manut.length>0){
-    html+=`<div class="sdiv"><h2>Planejamento de Manutenções</h2></div>
+    html+=`<div class="sdiv"><h2>Planejamento de Manutenções 2026</h2></div>
     <div class="krow3">
       <div class="kcard b"><div class="klbl">📦 Total Planejado</div><div class="kval">${manut.length}</div><div class="ksub">manutenções</div></div>
       <div class="kcard y"><div class="klbl">💰 Custo Total</div><div class="kval" style="font-size:14px">${fc(manutCost)}</div><div class="ksub">estimado</div></div>
@@ -433,7 +456,7 @@ function buildSubarea(sa){
       </tbody>
     </table></div></div>`;
   } else {
-    html+=`<div class="sdiv"><h2>Planejamento de Manutenções</h2></div><div class="empty">Nenhuma manutenção planejada registrada.</div>`;
+    html+=`<div class="sdiv"><h2>Planejamento de Manutenções 2026</h2></div><div class="empty">Nenhuma manutenção planejada registrada.</div>`;
   }
   return html;
 }
@@ -441,7 +464,7 @@ function buildSubarea(sa){
 // ── AREA PAGE ─────────────────────────────
 function buildArea(areaId){
   const area=AREAS.find(a=>a.id===areaId);
-  const s=getAS(area);const domR=dr(s.risk);
+  const s=getAS(area);const domR=drHrn(s.avgHrn);
   const mt=area.sas.reduce((t,sa)=>t+(MANUT[sa]?.length||0),0);
   const mc=area.sas.reduce((t,sa)=>t+(MANUT[sa]||[]).reduce((ss,m)=>ss+m.cost,0),0);
   const ins=area.sas.filter(sa=>INSP[sa]).length;
@@ -463,7 +486,7 @@ function buildArea(areaId){
   area.sas.forEach(sa=>{
     const sd=INSP[sa];const man=MANUT[sa]?.length||0;
     if(!sd){html+=`<div class="acard" onclick="showSubareaPage('${sa}')"><div class="act">${sa.padStart(2,'0')} — ${SAN[sa]||''}</div><div style="color:var(--txt3);font-size:10px;margin-top:4px">Sem dados de inspeção</div></div>`;return;}
-    const dom=dr(sd.risk);
+    const dom=drHrn(sd.avg_hrn);
     html+=`<div class="acard" onclick="showSubareaPage('${sa}')">
       <div class="act">${sa.padStart(2,'0')} — ${SAN[sa]||''}</div>
       <div class="acs"><span>${sd.count} pat.</span><span>HRNm: ${sd.avg_hrn.toFixed(1)}</span>${man>0?`<span>🔧 ${man}</span>`:''}</div>
@@ -488,7 +511,7 @@ function buildArea(areaId){
 function buildOverview(){
   const aR={},aT={};let tC=0,tCost=0,hArr=[];
   Object.values(INSP).forEach(d=>{tC+=d.count;tCost+=d.cost;hArr.push(d.avg_hrn);Object.entries(d.risk).forEach(([r,n])=>aR[r]=(aR[r]||0)+n);Object.entries(d.type||{}).forEach(([t,n])=>aT[t]=(aT[t]||0)+n);});
-  const avgH=hArr.reduce((a,b)=>a+b,0)/hArr.length;const domR=dr(aR);
+  const avgH=hArr.reduce((a,b)=>a+b,0)/hArr.length;const domR=drHrn(avgH);
   const tM=Object.values(MANUT).reduce((s,a)=>s+a.length,0);
   const mC=Object.values(MANUT).reduce((s,a)=>s+a.reduce((ss,m)=>ss+m.cost,0),0);
   let html=`
@@ -504,9 +527,12 @@ function buildOverview(){
     <div class="cc"><div class="cct">Tipo de Estrutura (%)</div><div class="cw"><canvas id="ov-tp"></canvas></div></div>
     <div class="cc"><div class="cct">Patologias por Área</div><div class="cw"><canvas id="ov-ab"></canvas></div></div>
   </div>
+  <div class="cgrid3" style="margin-bottom:0">
+    <div class="cc" style="grid-column:1/-1"><div class="cct">Custo por Classe de Risco — Todas as Áreas</div><div class="cw" style="height:220px"><canvas id="ov-cb"></canvas></div></div>
+  </div>
   <div class="sdiv"><h2>Resumo por Área</h2></div><div class="agrid">`;
   AREAS.forEach(area=>{
-    const s=getAS(area);const dom=dr(s.risk);const aC=AC[area.name]||'#8b949e';
+    const s=getAS(area);const dom=drHrn(s.avgHrn);const aC=AC[area.name]||'#8b949e';
     const ins=area.sas.filter(sa=>INSP[sa]).length;
     html+=`<div class="acard" onclick="showAreaPage('${area.id}')">
       <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px"><div style="width:9px;height:9px;border-radius:2px;background:${aC};flex-shrink:0"></div><div class="act" style="margin:0">${area.name}</div></div>
@@ -524,6 +550,39 @@ function buildOverview(){
     const tL=Object.keys(aT);
     mkC('ov-tp','doughnut',{labels:tL,datasets:[{data:tL.map(t=>aT[t]),backgroundColor:tL.map(t=>SC[t]||'#666'),borderWidth:2,borderColor:'#161b22'}]},{plugins:{legend:{position:'right',labels:dL},tooltip:pctTip('do'),datalabels:dlPct}});
     mkC('ov-ab','bar',{labels:AREAS.map(a=>a.name),datasets:[{data:AREAS.map(a=>getAS(a).count),backgroundColor:AREAS.map(a=>AC[a.name]||'#8b949e'),borderRadius:4}]},{plugins:{legend:{display:false},tooltip:pctTip('y')},scales:{x:{ticks:{...dT,font:{size:8},maxRotation:35},grid:dG},y:{ticks:dT,grid:dG}}});
+
+    // Cost by risk chart for overview
+    const costByRisk={};
+    Object.values(INSP).forEach(d=>{
+      const tot=d.count;
+      if(!tot) return;
+      Object.entries(d.risk).forEach(([r,n])=>{
+        costByRisk[r]=(costByRisk[r]||0)+(d.cost*(n/tot));
+      });
+    });
+    const cbRisks=RO.filter(r=>costByRisk[r]&&costByRisk[r]>0).reverse();
+    mkC('ov-cb','bar',
+      {labels:cbRisks,datasets:[{
+        data:cbRisks.map(r=>Math.round(costByRisk[r])),
+        backgroundColor:cbRisks.map(r=>RC[r]),
+        borderRadius:4
+      }]},
+      {indexAxis:'y',
+       plugins:{
+         legend:{display:false},
+         tooltip:{callbacks:{label:ctx=>' R$ '+ctx.parsed.x.toLocaleString('pt-BR')}},
+         datalabels:{
+           display:true,anchor:'end',align:'end',
+           color:'#8b949e',font:{size:9,weight:'600'},
+           formatter:v=>v>0?'R$ '+Math.round(v).toLocaleString('pt-BR'):''
+         }
+       },
+       scales:{
+         x:{ticks:{...dT,font:{size:8},callback:v=>'R$'+Math.round(v/1000)+'k'},grid:dG},
+         y:{ticks:{...dT,font:{size:9}},grid:dG}
+       }
+      }
+    );
   });
 }
 
@@ -550,7 +609,7 @@ function showSubareaPage(sa){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.ni,.nsi').forEach(n=>n.classList.remove('active'));
   const area=AREAS.find(a=>a.sas.includes(sa));
-  const d=INSP[sa];const domR=d?dr(d.risk):'N/A';
+  const d=INSP[sa];const domR=d?drHrn(d.avg_hrn):'N/A';
   document.getElementById('page-dyn').innerHTML=buildSubarea(sa);
   document.getElementById('page-dyn').classList.add('active');
   const ni=document.getElementById(`nsi-${sa}`);
@@ -569,7 +628,17 @@ function showSubareaPage(sa){
     const tyArr=Object.entries(d.type||{}).sort((a,b)=>b[1]-a[1]);
     mkC(`sa${sa}-tb`,'bar',{labels:tyArr.map(t=>t[0].split(' ').slice(-2).join(' ')),datasets:[{data:tyArr.map(t=>t[1]),backgroundColor:tyArr.map(t=>SC[t[0]]||'#444'),borderRadius:4}]},{plugins:{legend:{display:false},tooltip:pctTip('y')},scales:{x:{ticks:{...dT,font:{size:8}},grid:dG},y:{ticks:dT,grid:dG}}});
     const cR=rL.map(r=>d.count>0?d.cost*(d.risk[r]/d.count):0);
-    mkC(`sa${sa}-cb`,'bar',{labels:[...rL].reverse(),datasets:[{data:[...cR].reverse(),backgroundColor:[...rL].reverse().map(r=>RC[r]),borderRadius:4}]},{indexAxis:'y',plugins:{legend:{display:false},tooltip:pctTip('cost')},scales:{x:{ticks:{...dT,font:{size:8},callback:v=>'R$'+Math.round(v/1000)+'k'},grid:dG},y:{ticks:{...dT,font:{size:8}},grid:dG}}});
+    mkC(`sa${sa}-cb`,'bar',{labels:[...rL].reverse(),datasets:[{data:[...cR].reverse(),backgroundColor:[...rL].reverse().map(r=>RC[r]),borderRadius:4}]},{indexAxis:'y',plugins:{
+  legend:{display:false},
+  tooltip:pctTip('cost'),
+  datalabels:{
+    display:true,
+    anchor:'end',align:'end',
+    color:'#8b949e',
+    font:{size:8,weight:'600'},
+    formatter:v=>v>0?'R$'+Math.round(v).toLocaleString('pt-BR'):''
+  }
+},scales:{x:{ticks:{...dT,font:{size:8},callback:v=>'R$'+Math.round(v/1000)+'k'},grid:dG},y:{ticks:{...dT,font:{size:8}},grid:dG}}});
   });
 }
 function showAreaPage(areaId){
@@ -592,7 +661,7 @@ function toggleArea(id){
 function buildNav(){
   const el=document.getElementById('nav-areas');
   AREAS.forEach(area=>{
-    const s=getAS(area);const aC=AC[area.name]||'#8b949e';
+    const s=getAS(area);const dom_nav=drHrn(s.avgHrn);const aC=AC[area.name]||'#8b949e';
     const ins=area.sas.filter(sa=>INSP[sa]).length;
     el.innerHTML+=`
       <div class="nah" onclick="toggleArea('${area.id}')">
@@ -604,7 +673,7 @@ function buildNav(){
         <div class="nsi" onclick="showAreaPage('${area.id}')">📋 Resumo (${ins}/${area.sas.length})</div>
         ${area.sas.map(sa=>{
           const sd=INSP[sa];
-          const dot=sd?`<span style="color:${RC[dr(sd.risk)]||'#8b949e'}">●</span> `:`<span style="color:#30363d">○</span> `;
+          const dot=sd?`<span style="color:${RC[drHrn(sd.avg_hrn)]||'#8b949e'}">●</span> `:`<span style="color:#30363d">○</span> `;
           return `<div class="nsi" id="nsi-${sa}" onclick="showSubareaPage('${sa}')">${dot}${sa.padStart(2,'0')} ${SAN[sa]||''}</div>`;
         }).join('')}
       </div>`;
